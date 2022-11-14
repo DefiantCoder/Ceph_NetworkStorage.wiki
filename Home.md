@@ -29,7 +29,6 @@ Run the following on all the boxes. This allows us to use root privileges withou
 echo "deployer ALL = (root) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/deployer
 chmod 0440 /etc/sudoers.d/deployer
 sed -i s'/Defaults requiretty/#Defaults requiretty'/g /etc/sudoers
-
 ```
 
 Next Install NTP to synchronize date and time across the nodes keeping them synched up
@@ -77,10 +76,59 @@ ping -c 5 node1
 ```
 ### SSH Configuration
 
+This setup is to allow the admin node to execute setup on the other nodes
+
 ```
 ssh deployer@admin
 ```
+creates ssh keys for deployer
 
+```
+ssh-keygen
+```
+leave the password blank
+
+Next create the ssh config file and add the below configuration 
+
+```
+vim ~/.ssh/config
+```
+
+```
+Host admin
+        Hostname admin
+        User deployer
+ 
+Host mon
+        Hostname mon
+        User deployer
+ 
+Host node1
+        Hostname node1
+        User deployer
+ 
+Host node2
+        Hostname node2
+        User deployer
+```
+enter the following to give permissions to the config file
+
+```
+sudo chmod 644 ~/.ssh/config
+```
+Execute the bellow commands to add the SSH key to the nodes
+Enter your password for deployer when requested
+
+```
+ssh-keyscan node1 node2 mon client >> ~/.ssh/known_hosts
+ssh-copy-id node1 
+ssh-copy-id node2 
+ssh-copy-id mon
+ssh-copy-id client
+```
+Once this is done try `ssh node1` to test for success
+
+### Firewall configuration
 
 ```
 
@@ -91,8 +139,6 @@ ssh deployer@admin
 ```
 
 ```
-
-
 
 
 
