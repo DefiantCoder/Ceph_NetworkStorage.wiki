@@ -131,31 +131,72 @@ Once this is done try `ssh node1` to test for success
 ### Firewall configuration
 
 ```
+ssh deployer@admin
+systemctl start firewalld
+systemctl enable firewalld
+```
+Open ports 80, 2003, 4505 and 4506 then reload the firewall
+```
+sudo firewall-cmd --zone=public --add-port=80/tcp --permanent
+sudo firewall-cmd --zone=public --add-port=2003/tcp --permanent
+sudo firewall-cmd --zone=public --add-port=4505-4506/tcp --permanent
+sudo firewall-cmd --reload
+```
+Next ssh to mon  and setup the firewall
+```
+ssh mon
+sudo systemctl start firewalld
+sudo systemctl enable firewalld
+```
+```
+sudo firewall-cmd --zone=public --add-port=6789/tcp --permanent
+sudo firewall-cmd --reload
+```
+Finally do the following on node1 and node2
+```
+ssh node1
+sudo systemctl start firewalld
+sudo systemctl enable firewalld
+
+sudo firewall-cmd --zone=public --add-port=6800-7300/tcp --permanent
+sudo firewall-cmd --reload
 ```
 
 ```
+ssh node2
+sudo systemctl start firewalld
+sudo systemctl enable firewalld
+
+sudo firewall-cmd --zone=public --add-port=6800-7300/tcp --permanent
+sudo firewall-cmd --reload
+```
+
+### Configure Ceph Nodes
+connect to node1 & node2 and run the following on each
+
+```
+ssh node1
+sudo fdisk -l /dev/sdb
+sudo parted -s /dev/sdb mklabel gpt mkpart primary xfs 0% 100%
+sudo mkfs.xfs /dev/sdb -f
+sudo blkid -o value -s TYPE /dev/sdb
 ```
 
 ```
+ssh node2
+sudo fdisk -l /dev/sdb
+sudo parted -s /dev/sdb mklabel gpt mkpart primary xfs 0% 100%
+sudo mkfs.xfs /dev/sdb -f
+sudo blkid -o value -s TYPE /dev/sdb
 ```
+### Build the Ceph Cluster
 
+Download
 ```
-```
+ssh deployer@admin
 
-```
-```
-
-```
-```
-
-
-```
-```
-
-```
-```
-
-```
+sudo rpm -Uhv http://download.ceph.com/rpm-jewel/el7/noarch/ceph-release-1-1.el7.noarch.rpm
+sudo yum update -y && sudo yum install ceph-deploy -y
 ```
 
 ```
