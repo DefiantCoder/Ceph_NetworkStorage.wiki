@@ -191,28 +191,102 @@ sudo blkid -o value -s TYPE /dev/sdb
 ```
 ### Build the Ceph Cluster
 
-Download
+Download and install ceph-deploy on the admin node
 ```
 ssh deployer@admin
 
 sudo rpm -Uhv http://download.ceph.com/rpm-jewel/el7/noarch/ceph-release-1-1.el7.noarch.rpm
 sudo yum update -y && sudo yum install ceph-deploy -y
 ```
+next create a new cluster config
+```
+mkdir cluster
+cd cluster/
+```
+now deploy the new cluster config
+```
+ceph-deploy new mon
+```
+edit ceph.conf
+```
+vi ceph.conf
+```
+under the [global] block add the following
+```
+# Your network address
+public network = 192.168.8.0/24
+osd pool default size = 2
+```
+### Install Ceph on all the nodes
+use the following command install ceph on the nodes
+```
+ceph-deploy install admin mon node1 node2
+```
+once ceph is installed deploy it on the mon node
+```
+ceph-deploy mon create-initial
+```
+use the following command to create the monitor key and grab the keys
+```
+ceph-deploy gatherkeys mon
+```
+### Add the OSDS to the cluster
+make sure that the /dev/sdb partition is available on node 1 & 2
+```
+ceph-deploy disk list node1 node2
+```
+now delete the /dev/sdb partition tables using zap on the nodes to clear the data on /dev/sdb
+```
+ceph-deploy disk zap node1:/dev/sdb node2:/dev/sdb
+```
+once this is complete prepare the nodes with
+```
+ceph-deploy osd prepare node1:/dev/sdb node2:/dev/sdb
+```
+If the output says 'node_x_ is ready to use' the deployment was successful
+
+Activate the nodes with
+```
+ceph-deploy osd activate node1:/dev/sdb1 node2:/dev/sdb1
+```
+check for errors with:
+```
+ceph-deploy disk list node1 node2
+```
+deploy the management-key to the nodes
+```
+ceph-deploy admin admin mon node1 node2
+```
+use the following to give the key file the necessary permissions
+```
+sudo chmod 644 /etc/ceph/ceph.client.admin.keyring
+```
+you can check the cluster health and status with:
+```
+sudo ceph health
+sudo ceph -s
+```
+
 
 ```
 ```
 
-```
-```
 
 ```
 ```
 
-```
-```
 
 ```
 ```
+
+
+```
+```
+
+
+
+
+
 
 
 
