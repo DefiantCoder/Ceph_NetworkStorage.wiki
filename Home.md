@@ -283,6 +283,47 @@ sudo ceph -s
 ```
 ```
 
+checking for success
+
+```
+sudo ceph auth list
+sudo rbd create docker/myimg --size=64M
+sudo rbd ls docker
+sudo rbd info docker/myimg
+```
+
+![image](https://user-images.githubusercontent.com/90061680/202317062-f7146b93-56f2-411e-997b-538fb1f4d531.png)
+
+```
+sudo rbd feature disable myimg -p docker object-map, fast-diff, deep-flatten
+sudo rbd info docker/myimg
+```
+
+![image](https://user-images.githubusercontent.com/90061680/202317431-ad33d777-316d-4b6a-9c5f-126dbe81b95c.png)
+
+```
+sudo rbd --id docker map docker/myimg
+sudo rbd --id docker showmapped
+```
+
+![image](https://user-images.githubusercontent.com/90061680/202318091-f2d007d8-93a4-4d12-bbc6-60fd0f8a5822.png)
+
+
+```
+mkfs.ext4 /dev/rbd0
+```
+
+![image](https://user-images.githubusercontent.com/90061680/202318350-b344daef-a812-436d-ad82-c59249f850b8.png)
+
+
+```
+mkdir /data
+mount /dev/rbd0 /data/
+```
+
+![image](https://user-images.githubusercontent.com/90061680/202318588-bb7dc39e-83d9-4322-9e04-07353921d552.png)
+
+
 
 
 
