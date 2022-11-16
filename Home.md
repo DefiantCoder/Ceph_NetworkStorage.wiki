@@ -283,6 +283,19 @@ sudo ceph -s
 ```
 ```
 
+# Installing Docker
+
+
+
+```
+sudo ceph osd pool create docker 32
+sudo rados lspools
+```
+
+```
+sudo ceph auth get-or-create client.docker osd 'allow rwx pool=docker' mon 'allow r' -o /etc/ceph/ceph.client.docker.keyring
+```
+
 checking for success
 
 ```
@@ -324,6 +337,37 @@ mount /dev/rbd0 /data/
 ![image](https://user-images.githubusercontent.com/90061680/202318588-bb7dc39e-83d9-4322-9e04-07353921d552.png)
 
 
+```
+docker exec -it httpd bash
+ cat > htdocs/index.html
+Hello SYS265! Have a good day! -Adam
+
+cat htdocs/index.html
+Hello SYS265! Have a good day! -Adam
+```
+![image](https://user-images.githubusercontent.com/90061680/202319649-76e4308f-96ef-4cbb-bf50-39b395db8048.png)
+
+
+```
+```
+
+
+```
+```
+
+
+```
+
+```
+![image](https://user-images.githubusercontent.com/90061680/202320033-ab1a336f-0cb3-40a9-a904-7d3e755914ef.png)
+
+
+```
+```
+
+
+```
+```
 
 
 
