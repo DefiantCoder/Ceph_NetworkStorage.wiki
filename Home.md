@@ -266,31 +266,102 @@ you can check the cluster health and status with:
 sudo ceph health
 sudo ceph -s
 ```
+## MDS Setup
 
-
+use the following commands to deploy mds and check it's status
 ```
-```
-
-
-```
-```
-
-
-```
+ceph-deploy --overwrite-conf mds create node2
+ssh ceph-node2 service ceph status mds
 ```
 
+Next you will setup the data & metadata pools that will be used for the Ceph Filesystem
+```
+ceph osd pool create cephfs_data 64 64
+ceph osd pool create cephfs_metadata 64 64
+```
+
+Once this is complete run the bellow command to create the Ceph Filesystem
 
 ```
+ceph fs new cephfs cephfs_metadata cephfs_data
+```
+
+run these commands to check teh status of the FS and MDS.
+
+```
+ceph mds stat
+ceph fs ls
+```
+
+create a new ceph user to access the CephFS pools
+```
+ceph auth get-or-create client.cephfs mon 'allow r' osd 'allow rwx pool=cephfs_metadata,allow rwx pool=cephfs_data' -o /etc/ceph/client.cephfs.keyring
+
+ceph-authtool -p -n client.cephfs /etc/ceph/client.cephfs.keyring > /etc/ceph/client.cephfs
+
+cat /etc/ceph/client.cephfs
+
+```
+
+## CephFS using kernel driver
+
+make the directory for your mounting point
+```
+mkdir /mnt/cephfs
+```
+Grab the keys for the client.cephfs user using this command
+
+```
+ceph auth get-key client.cephfs
+```
+
+Mount CephFS using the below syntax and check for successful mount
+
+```
+mount -t ceph <Monitor_IP>:<Monitor_port>:/ <mount_point_name> -o name=admin,secret=<admin_user_key>
+
+mount -t ceph node1:6789:/ /mnt/cephfs -o name=deployer,secret=AQAGSF5VMIDWHhAAox9s/oHg/6FPzf4xRQV73Q==
+
+df -h /mnt/cephfs
+```
+![image](https://user-images.githubusercontent.com/90061680/202349687-93addf56-96b2-412b-a03d-ee6f469996c9.png)
+
+A more secure method of duing this is through creating a plain text file to be used so that the admin key is not in the command history
+
+```
+echo AQAGSF5VMIDWHhAAox9s/oHg/6FPzf4xRQV73Q== > /etc/ceph/cephfskey
+
+mount -t ceph node1:6789:/ /mnt/cephfs -o name=cephfs,secretfile=/etc/ceph/cephfskey
+
+```
+
+This will allow CephFS to mount during startup
+
+```
+<Mon_ipaddress>:<monitor_port>:/ <mount_point> <filesystem-name> [name=username,secret=secretkey|secretfile=/path/to/secretfile],[{mount.options}]
+
+echo "node1:6789:/ /mnt/cephfs ceph name=cephfs,secretfile=/etc/ceph/cephfskey,noatime 02" >> /etc/fstab
+
+```
+**If you need to ** mount or unmount the FS
+```
+umount /mnt/cephfs
+
+mount /mnt/cephfs
+
 ```
 
 # Installing Docker
 
-
+Create our docker pool & verify the pools creation:
 
 ```
 sudo ceph osd pool create docker 32
+
 sudo rados lspools
 ```
+
+Next create the keyring for our docker
 
 ```
 sudo ceph auth get-or-create client.docker osd 'allow rwx pool=docker' mon 'allow r' -o /etc/ceph/ceph.client.docker.keyring
@@ -307,8 +378,11 @@ sudo rbd info docker/myimg
 
 ![image](https://user-images.githubusercontent.com/90061680/202317062-f7146b93-56f2-411e-997b-538fb1f4d531.png)
 
+It is necessary to disable the following features and check that they are disabled with the following
+
 ```
 sudo rbd feature disable myimg -p docker object-map, fast-diff, deep-flatten
+
 sudo rbd info docker/myimg
 ```
 
@@ -321,6 +395,43 @@ sudo rbd --id docker showmapped
 
 ![image](https://user-images.githubusercontent.com/90061680/202318091-f2d007d8-93a4-4d12-bbc6-60fd0f8a5822.png)
 
+Following this it is time to install ceph-common on node2
+
+```
+yum install ceph-common -y
+```
+
+After a successful install transfter the keyrings and configuration files to node2
+
+```
+scp /etc/ceph/ceph.client.admin.keyring root@instance3:/etc/ceph/ceph.client.admin.keyring
+
+scp /etc/ceph/ceph.client.docker.keyring root@instance3:/etc/ceph/ceph.client.docker.keyring
+
+scp /etc/ceph/ceph.conf root@instance3:/etc/ceph/ceph.conf
+```
+
+Next install rbdmap on node2 and load it to the linux kernel
+
+```
+systemctl enable rbdmap
+
+sudo modprobe rbd
+```
+
+Map the block to the node
+
+```
+sudo rbd --id docker map docker/myimg
+```
+![image](https://user-images.githubusercontent.com/90061680/202352164-1120f0ac-e82d-4d97-b510-14b68262b802.png)
+
+the block should be visible
+```
+lsblk
+```
+
+Now we begin to format the block
 
 ```
 mkfs.ext4 /dev/rbd0
@@ -328,17 +439,42 @@ mkfs.ext4 /dev/rbd0
 
 ![image](https://user-images.githubusercontent.com/90061680/202318350-b344daef-a812-436d-ad82-c59249f850b8.png)
 
+We also have to create the directory and mount it to said directory
 
 ```
 mkdir /data
+
 mount /dev/rbd0 /data/
 ```
 
 ![image](https://user-images.githubusercontent.com/90061680/202318588-bb7dc39e-83d9-4322-9e04-07353921d552.png)
 
+Install and start docker
+
+```
+yum install docker -y
+systemctl start docker
+```
+pull a httpd image using docker
+
+```
+docker pull httpd
+```
+Next run the httpd container
+
+```
+docker run -itd --name httpd -v /data/:/usr/local/apache2/htdocs/:Z docker.io/httpd
+```
+
+Now that the httpd container is running you can enter the container
 
 ```
 docker exec -it httpd bash
+```
+
+Once inside try and create a simple index.html file
+
+```
  cat > htdocs/index.html
 Hello SYS265! Have a good day! -Adam
 
@@ -347,22 +483,32 @@ Hello SYS265! Have a good day! -Adam
 ```
 ![image](https://user-images.githubusercontent.com/90061680/202319649-76e4308f-96ef-4cbb-bf50-39b395db8048.png)
 
+Look inside the data directory, you should see the following
 
 ```
+ls /data
+index.html lost+found
+
+cat /data/index.html
+Hello SYS265! Have a good day! -Adam
 ```
+we now have persistent data
 
-
-```
-```
-
+we can check if our rbd is mounted using the following
 
 ```
-
+docker exec -it httpd bash
+df -h
 ```
 ![image](https://user-images.githubusercontent.com/90061680/202320033-ab1a336f-0cb3-40a9-a904-7d3e755914ef.png)
 
-
+Once docker is integrated in Ceph we can create and export snapshots
 ```
+sudo rbd snap create docker/myimg@mysnap
+
+rbd export docker/myimg@mysnap /tmp/img
+
+cat /tmp/img
 ```
 
 
