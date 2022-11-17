@@ -510,13 +510,13 @@ rbd export docker/myimg@mysnap /tmp/img
 
 cat /tmp/img
 ```
+We can now see the contents of the data directory in the Ceph Cluster showing docker and Ceph are integrated
 
 
-```
-```
+Reflection:
 
-
-
+Adam L:
+This Was an absolute mess of a project, I found out way to late from my own experience and friends that Ceph is not a fun setup. I ran into countless issues throughout this lab. There is numerous documentation on ceph but most are fragmented, outdated or just unhelpful. I went through the Ceph setup over 4 times with different methods to little success large in part to there being more documentation that was not linked with the current one in use. I almost had It working properly with docker installed but then it broke and I could not manage to fix it. Seeing others projects the overall project seems interesting but due to group issues and countless issues with Ceph this was absolutely infuriating. In the future on projects where I must choose a program to use, I will be much more careful in my selections and make sure that I choose the best option. I thought based on the amount of documentation with Ceph it would be a good choice due to the last project but I now know large amounts of documentation do not mean good documentation. I also now realize if I ever ha
 
 
 
